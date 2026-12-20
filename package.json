@@ -1,0 +1,11 @@
+{
+  "name": "urine-sim",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UrineSim - interactive kidney filtration, nephron reabsorption, and urine composition simulator",
+  "scripts": {
+    "test": "node --test tests/model.test.js",
+    "serve": "python3 -m http.server 8080"
+  }
+}

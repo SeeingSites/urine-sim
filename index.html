@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UrineSim · Kidney filtration &amp; urine composition simulator</title>
+  <meta name="description" content="UrineSim: an interactive educational simulator of glomerular filtration, nephron reabsorption and urine composition." />
+  <meta name="theme-color" content="#0f6f7c" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 4c0 12 4 24 10 24s10-12 10-24c-6 4-14 4-20 0z' fill='%23c2415d'/%3E%3Cpath d='M16 14c-3 4-4 6-4 8a4 4 0 0 0 8 0c0-2-1-4-4-8z' fill='%23f2d16b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M6 4c0 12 4 24 10 24s10-12 10-24c-6 4-14 4-20 0z" fill="#c2415d"/>
+          <path d="M16 14c-3 4-4 6-4 8a4 4 0 0 0 8 0c0-2-1-4-4-8z" fill="#f2d16b"/>
+        </svg>
+        <div>
+          <h1>UrineSim</h1>
+          <p class="tagline">Interactive kidney filtration, nephron reabsorption &amp; urine composition simulator</p>
+        </div>
+      </div>
+      <nav class="header-nav" aria-label="Sections">
+        <a href="#simulator">Simulator</a>
+        <a href="#nephron">Nephron</a>
+        <a href="#charts">Charts</a>
+        <a href="#learn">Learn</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="simulator">
+    <section class="presets card" aria-labelledby="presets-title">
+      <div class="presets-label">
+        <h2 id="presets-title">Preset scenarios</h2>
+        <p id="preset-desc" class="muted">Typical adult diet and hydration.</p>
+      </div>
+      <div class="preset-buttons" role="group" aria-label="Preset scenarios" id="preset-buttons"></div>
+    </section>
+
+    <div class="layout">
+      <aside class="card controls" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">Inputs</h2>
+        <div id="primary-inputs"></div>
+
+        <details class="advanced" id="advanced">
+          <summary>Advanced parameters <span class="muted">(GFR, potassium, creatinine)</span></summary>
+          <div id="secondary-inputs"></div>
+        </details>
+
+        <button type="button" class="btn-ghost" id="reset-btn">Reset to Normal</button>
+      </aside>
+
+      <div class="main-col">
+        <section class="outputs" aria-labelledby="outputs-title">
+          <h2 id="outputs-title" class="sr-only">Outputs</h2>
+          <div class="stat-grid" id="stat-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="card nephron-card" id="nephron" aria-labelledby="nephron-title">
+          <div class="card-head">
+            <div>
+              <h2 id="nephron-title">Nephron flow</h2>
+              <p class="muted">Tubular fluid volume per day along one day's worth of filtration, from the glomerulus to the final urine.</p>
+            </div>
+            <div class="urine-swatch-box">
+              <span class="urine-swatch" id="urine-swatch" aria-hidden="true"></span>
+              <span><strong id="urine-color-name">Straw</strong><br /><span class="muted" id="urine-hydration">Typical hydration</span></span>
+            </div>
+          </div>
+          <div class="nephron-scroll">
+            <svg id="nephron-svg" viewBox="0 0 960 470" role="img" aria-label="Diagram of nephron flow"></svg>
+          </div>
+          <div class="table-scroll">
+            <table class="seg-table" id="seg-table">
+              <caption class="sr-only">Segment-by-segment tubular fluid and reabsorption</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Segment</th>
+                  <th scope="col">Inflow (L/day)</th>
+                  <th scope="col">Outflow (L/day)</th>
+                  <th scope="col">Water reabsorbed (L/day)</th>
+                  <th scope="col">% of filtered water</th>
+                  <th scope="col">Na⁺ reabsorbed (% filtered)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="charts" id="charts" aria-label="Charts">
+          <div class="card chart-card">
+            <h2>Urine solute concentrations</h2>
+            <p class="muted">Concentration of key solutes in the final urine (mmol/L).</p>
+            <div id="bar-chart" class="chart"></div>
+          </div>
+          <div class="card chart-card">
+            <h2>24-hour solute composition</h2>
+            <p class="muted">Share of daily excreted osmoles (mmol or mOsm per 24 h). Hover or focus a slice or legend item.</p>
+            <div id="donut-chart" class="chart donut-wrap"></div>
+          </div>
+        </section>
+
+        <section class="card detail-card" aria-labelledby="detail-title">
+          <h2 id="detail-title">Filtered vs. excreted</h2>
+          <div class="table-scroll">
+            <table class="seg-table" id="balance-table">
+              <thead>
+                <tr>
+                  <th scope="col">Substance</th>
+                  <th scope="col">Filtered load (/day)</th>
+                  <th scope="col">Excreted (/day)</th>
+                  <th scope="col">Reabsorbed</th>
+                  <th scope="col">Urine concentration</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="card learn" id="learn" aria-labelledby="learn-title">
+      <h2 id="learn-title">Renal physiology notes</h2>
+      <div class="learn-grid">
+        <article>
+          <h3>Filtration and water balance</h3>
+          <p>The two kidneys together filter roughly <strong>180 L of plasma per day</strong> (a glomerular filtration rate of about 125 mL/min) into Bowman's capsule. Only about <strong>1–2 L</strong> leaves the body as urine, so well over <strong>99% of the filtered water</strong> is reabsorbed by the tubules.</p>
+          <p>Urine volume is set by water balance and by antidiuretic hormone (ADH, vasopressin). When ADH is high, aquaporin-2 water channels are inserted into the collecting duct, water is reclaimed and urine becomes concentrated. When ADH is low, the collecting duct stays impermeable to water and large volumes of dilute urine are excreted.</p>
+        </article>
+        <article>
+          <h3>Typical 24-hour urine composition</h3>
+          <p>Reference values from published 24-hour urine studies and meta-analyses of healthy adults are approximately:</p>
+          <ul>
+            <li>Urea: <strong>~214 mmol/24 h</strong> (varies strongly with protein intake)</li>
+            <li>Sodium: <strong>~90 mmol/24 h</strong> at the model's reference salt intake of ~5.3 g NaCl/day (Western diets often reach 150+ mmol/day)</li>
+            <li>Potassium: <strong>~50–80 mmol/24 h</strong></li>
+            <li>Creatinine: <strong>~10–15 mmol/24 h</strong>, depending on muscle mass</li>
+            <li>Osmolality: typically <strong>~500–800 mOsm/kg</strong>, with a physiological range of roughly 50–1200 mOsm/kg</li>
+          </ul>
+        </article>
+        <article>
+          <h3>What each nephron segment does</h3>
+          <ul>
+            <li><strong>Glomerulus:</strong> filters plasma; proteins and cells are kept in the blood.</li>
+            <li><strong>Proximal convoluted tubule:</strong> reabsorbs ~65% of filtered water and Na⁺, nearly all glucose and amino acids, and ~50% of urea.</li>
+            <li><strong>Loop of Henle:</strong> the counter-current multiplier; the thick ascending limb pumps out NaCl but is impermeable to water, diluting the tubular fluid and building the medullary gradient.</li>
+            <li><strong>Distal convoluted tubule:</strong> fine-tunes NaCl reabsorption and is mostly water-impermeable.</li>
+            <li><strong>Collecting duct:</strong> ADH-regulated water reabsorption and aldosterone-regulated Na⁺ reabsorption and K⁺ secretion; urea recycling here helps concentrate urine.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>The urine metabolome</h3>
+          <p>Urine is chemically diverse. The human urine metabolome study (Bouatra et al., 2013, <em>PLoS ONE</em>) and the Human Urine Metabolome Database identified or predicted <strong>more than 3,000 metabolites</strong> in human urine, from common solutes such as urea and creatinine to trace organic acids, amino acids and diet-derived compounds. UrineSim tracks only the handful that dominate urine osmolality.</p>
+        </article>
+        <article class="model-notes">
+          <h3>How the model works</h3>
+          <ul>
+            <li>Filtered load = GFR × plasma concentration (Na⁺ 140, K⁺ 4.2, Cl⁻ 103, urea 5 mmol/L).</li>
+            <li>In steady state, daily excretion follows intake: urea scales with protein (~214 mmol/24 h at 75 g/day), Na⁺ with salt intake (~90 mmol at 5.3 g NaCl), K⁺ with potassium intake, and creatinine with muscle-mass-dependent production.</li>
+            <li>Urine volume follows the ADH-dependent target osmolality and the osmolar load, constrained by the kidney's concentrating and diluting limits, the water available from intake, and delivery to the collecting duct.</li>
+            <li>Segmental fractions use standard textbook values (~65% of water and Na⁺ reabsorbed in the proximal tubule, ~25% of Na⁺ in the loop, and so on).</li>
+          </ul>
+        </article>
+        <article class="disclaimer">
+          <h3>Disclaimer</h3>
+          <p>UrineSim is an <strong>educational physiological model</strong> built on simplified mass-balance approximations. It is <strong>not medical advice</strong> and must not be used for diagnosis or treatment. Real urine composition varies widely between individuals.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>UrineSim · Educational model of human kidney function · Not medical advice ·
+        <a href="https://github.com/SeeingSites/urine-sim" rel="noopener">Source on GitHub</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
