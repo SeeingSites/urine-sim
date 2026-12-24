@@ -1,0 +1,12 @@
+# Keeps the workflow's actions current. The page itself has no dependencies at all: package.json
+# lists none, and index.html loads only its own stylesheet and modules.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns: ["*"]
