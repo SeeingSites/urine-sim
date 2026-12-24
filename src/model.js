@@ -9,7 +9,7 @@ export const PLASMA = {
   na: 140, // mmol/L
   k: 4.2, // mmol/L
   cl: 103, // mmol/L
-  urea: 5.0, // mmol/L
+  urea: 5.0, // mmol/L at the default diet and GFR; simulate() derives the actual level
   otherOsmoles: 14, // mOsm/L (glucose, HCO3-, Ca2+, Mg2+, phosphate, etc.)
   osmolality: 290, // mOsm/kg
 };
@@ -125,7 +125,9 @@ export function urineColor(osm) {
   return { hex, name };
 }
 
-export function hydrationStatus(osm, volume) {
+export function hydrationStatus(osm, volume, availableWater = Infinity) {
+  // More urine than there is water to spare: the body is drying out, however pale the urine.
+  if (volume > availableWater + 0.25) return { label: "Losing more water than is taken in", level: "high" };
   if (volume > 3.0 && osm < 200) return { label: "Overhydrated / water loaded", level: "low" };
   if (osm < 300) return { label: "Well hydrated (dilute urine)", level: "low" };
   if (osm <= 700) return { label: "Typical hydration", level: "normal" };
@@ -172,6 +174,7 @@ export function simulate(raw = {}) {
   // upper limit of ~20 L/day (the water-excreting capacity of the kidney).
   const vConcentrating = totalOsmoles / maxOsm;
   const vDiluting = totalOsmoles / minOsm;
+  // (With too little ADH even a dry body must pass vConcentrating, as in diabetes insipidus.)
   const vAvailable = Math.max(availableWater, vConcentrating);
   const vUpper = Math.min(vDiluting, vAvailable, 20, 0.9 * gfr * 0.12);
   const vLower = Math.min(vConcentrating, vUpper);
@@ -191,12 +194,15 @@ export function simulate(raw = {}) {
 
   // ---- Filtered loads -----------------------------------------------------
   const plasmaCreat = creatExcretion / (gfr * 1.1); // ~10% of excreted creatinine is secreted
+  // The tubules only reabsorb urea, so when more is made or less is filtered, plasma urea
+  // rises until the kidneys excrete what the liver produces.
+  const plasmaUrea = PLASMA.urea * (ureaExcretion / 214) * (DEFAULTS.gfr / gfr);
   const filtered = {
     water: gfr,
     na: gfr * PLASMA.na,
     k: gfr * PLASMA.k,
     cl: gfr * PLASMA.cl,
-    urea: gfr * PLASMA.urea,
+    urea: gfr * plasmaUrea,
     creatinine: gfr * plasmaCreat,
     osmoles: gfr * PLASMA.osmolality,
   };
@@ -286,7 +292,7 @@ export function simulate(raw = {}) {
   composition.forEach((c) => (c.pct = (c.mmol / compTotal) * 100));
 
   const color = urineColor(osmolality);
-  const hydration = hydrationStatus(osmolality, volume);
+  const hydration = hydrationStatus(osmolality, volume, availableWater);
 
   // Share of ADH effect, for the diagram indicator.
   const adhActivity = smoothstep(adh / 10) * 0.3 + (adh / 10) * 0.7;
@@ -321,5 +327,6 @@ export function simulate(raw = {}) {
     hydration,
     adhActivity,
     plasmaCreatinineUmol: plasmaCreat * 1000,
+    plasmaUrea,
   };
 }
