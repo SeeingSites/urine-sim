@@ -22,7 +22,7 @@ The kidneys filter roughly **180 L/day** of plasma (~125 mL/min) into Bowman's c
 
 `src/model.js` implements an educational steady-state mass-balance model:
 
-- **Filtered loads:** `GFR × plasma concentration` (Na⁺ 140 mM, K⁺ 4.2 mM, Cl⁻ 103 mM, urea 5 mM, plus plasma creatinine derived from steady-state production and ~10% tubular secretion).
+- **Filtered loads:** `GFR × plasma concentration` (Na⁺ 140 mM, K⁺ 4.2 mM, Cl⁻ 103 mM, plus plasma urea and creatinine, which settle where excretion matches production: urea is 5 mM at the default diet and GFR, and creatinine includes ~10% tubular secretion).
 - **Daily excretion:** scaled to intake around adult 24-hour reference values (~214 mmol/24 h urea at 75 g protein, ~90 mmol/24 h Na⁺ at 5.3 g NaCl, ~65 mmol/24 h K⁺, ~12 mmol/24 h creatinine, plus unmeasured osmoles such as NH₄⁺, phosphate, sulfate, and organic acids).
 - **Water balance & ADH:** ADH sets the collecting duct's water permeability and target urine osmolality within physiological concentrating (~1200 mOsm/kg) and diluting (~50 mOsm/kg) bounds, constrained by available fluid intake and distal delivery.
 - **Segmental handling:** textbook reabsorption fractions across the proximal tubule (~67% water, ~65% Na⁺), loop of Henle, distal tubule, and ADH-regulated collecting duct.

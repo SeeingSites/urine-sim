@@ -119,6 +119,28 @@ test("outputs stay finite and physiologically bounded across the input ranges", 
   }
 });
 
+test("urea is only ever reabsorbed, and plasma urea rises when it has to", () => {
+  near(simulate({}).plasmaUrea, 5, 1e-9);
+  near(simulate({ gfr: 60 }).plasmaUrea, 15, 1e-9);
+  near(simulate({ protein: 150 }).plasmaUrea, 10, 1e-9);
+  for (const protein of LIMITS.protein) for (const gfr of LIMITS.gfr) {
+    const r = simulate({ protein, gfr });
+    const urea = r.nodes.map((n) => n.urea);
+    assert.ok(urea.at(-1) < urea[0], `net urea secretion at protein ${protein}, GFR ${gfr}`);
+    assert.ok(r.segments.at(-1).ureaReabsorbedPctOfFiltered > 0);
+  }
+});
+
+test("passing more water than is taken in is not called overhydrated", () => {
+  // Hardly drinking, no ADH: litres of pale urine, as in diabetes insipidus.
+  const di = simulate({ water: 0.3, adh: 0 });
+  assert.ok(di.urineVolume > di.availableWater + 1);
+  assert.equal(di.hydration.label, "Losing more water than is taken in");
+  assert.equal(di.hydration.level, "high");
+  assert.match(simulate({ water: 8, adh: 0 }).hydration.label, /Overhydrated/);
+  for (const p of Object.values(PRESETS)) assert.doesNotMatch(simulate(p.values).hydration.label, /Losing/, p.label);
+});
+
 test("invalid inputs fall back to defaults and are clamped", () => {
   const n = normalizeInputs({ protein: "abc", water: 99, adh: -5 });
   assert.equal(n.protein, DEFAULTS.protein);
